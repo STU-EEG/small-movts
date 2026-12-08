@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 
+from matplotlib import pyplot as plt
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.signal import welch
@@ -66,7 +67,7 @@ def jr_rhs(
 def simulate_jr(
     duration=10.0,
     fs=1000.0,
-    external_rate=120.0,
+    external_rate: Callable = lambda t: 120.0,
     params=None,
 ):
     """Simulate a single Jansen-Rit cortical column."""
@@ -80,7 +81,7 @@ def simulate_jr(
         t_span=(0.0, duration),
         y0=y_init,
         t_eval=t_eval,
-        args=(p, lambda t: external_rate),
+        args=(p, external_rate),
         method="RK45",
         rtol=1e-6,
         atol=1e-8,
@@ -136,3 +137,35 @@ def alpha_delta_spectral_power(
         power_times.append(times[0] + center_sample / sfreq)
 
     return np.asarray(power_times), np.asarray(alpha_power), np.asarray(delta_power)
+
+
+def plot_signal(
+        _t: np.ndarray, 
+        _eeg: np.ndarray,
+        _power_times: np.ndarray,
+        _alpha_power: np.ndarray,
+        _delta_power: np.ndarray) -> None:
+    _, axes = plt.subplots(
+        3, 1, figsize=(12, 10), sharex=True
+    )
+
+    axes[0].plot(_t, _eeg, linewidth=0.7)
+    axes[0].set_ylabel("JR output (mV)")
+    axes[0].set_title("Jansen-Rit output")
+
+    axes[1].plot(
+        _power_times, _alpha_power, marker="o", markersize=3
+    )
+    axes[1].set_xlabel("Time (s)")
+    axes[1].set_ylabel(r"Alpha power (mV$^2$)")
+    axes[1].set_title(f"Alpha spectral power; median {round(np.median(_alpha_power), 3)}")
+
+    axes[2].plot(_power_times, _delta_power)
+    axes[2].set_ylabel(r"Delta power (mV$^2$")
+    axes[2].set_title(f"Delta spectral power; median {round(np.median(_delta_power), 3)}")
+
+    for ax in axes:
+        ax.grid(True, alpha=.3)
+
+    plt.tight_layout()
+    plt.show()
